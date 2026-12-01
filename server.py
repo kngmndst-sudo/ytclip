@@ -255,7 +255,7 @@ def yt_status(job_id):
     resp = {"status": job["status"], "progress": job.get("progress", 0)}
     if job["status"] == "done":
         resp["file"] = job["file"]
-        resp["url"] = "/downloads/" + job["file"]
+        resp["url"] = "/dl/" + job_id
         resp["title"] = job.get("title")
         if job.get("txt_file"):
             resp["txt_file"] = job["txt_file"]
@@ -415,6 +415,19 @@ def yt_transcript():
     finally:
         import shutil
         shutil.rmtree(work, ignore_errors=True)
+
+@app.route("/dl/<job_id>")
+def dl_job(job_id):
+    job = jobs.get(job_id)
+    if not job or job.get("status") != "done":
+        return jsonify({"error": "Not ready"}), 404
+    fname = job.get("file")
+    if not fname:
+        return jsonify({"error": "No file"}), 404
+    path = os.path.join(DOWNLOAD_DIR, fname)
+    if not os.path.exists(path):
+        return jsonify({"error": "File not found"}), 404
+    return send_from_directory(DOWNLOAD_DIR, fname, as_attachment=True, download_name=fname)
 
 @app.route("/downloads/<path:filename>")
 def downloads(filename):
