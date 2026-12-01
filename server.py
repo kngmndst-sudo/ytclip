@@ -69,7 +69,7 @@ def _run_download(job_id, url, mode, quality, start="", end=""):
             right = e if e else "inf"
             cmd += ["--download-sections", f"*{left}-{right}"]
         if mode == "audio":
-            cmd += ["-x", "--audio-format", "mp3", "--audio-quality", "192K"]
+            cmd += ["-x", "--audio-format", "mp3", "--audio-quality", "192K", "--embed-metadata"]
         else:
             if quality and quality != "best":
                 fmt = f"bestvideo[height<={quality}][vcodec^=avc][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={quality}][ext=mp4]+bestaudio[ext=m4a]/best[height<={quality}]/best"
@@ -115,7 +115,7 @@ def _run_download(job_id, url, mode, quality, start="", end=""):
                 if s or e:
                     cmd_fb += ["--download-sections", f"*{s if s else '0'}-{e if e else 'inf'}"]
                 if mode == "audio":
-                    cmd_fb += ["-x", "--audio-format", "mp3", "--audio-quality", "192K"]
+                    cmd_fb += ["-x", "--audio-format", "mp3", "--audio-quality", "192K", "--embed-metadata"]
                 else:
                     if quality and quality != "best":
                         fmt = f"bestvideo[height<={quality}][vcodec^=avc][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={quality}][ext=mp4]+bestaudio[ext=m4a]/best[height<={quality}]/best"
