@@ -504,6 +504,13 @@ $('#btnYtDownload').addEventListener('click', async () => {
         $('#ytStatus').textContent = 'Done: ' + (st.title || st.file);
         $('#ytDownloadLink').href = st.url;
         $('#ytDownloadLink').download = st.file;
+        if (st.txt_url) {
+          $('#ytTxtLink').href = st.txt_url;
+          $('#ytTxtLink').download = st.txt_file;
+          $('#ytTxtLink').style.display = 'inline-flex';
+        } else {
+          $('#ytTxtLink').style.display = 'none';
+        }
         $('#ytProgressFill').style.width = '100%';
         $('#ytProgressText').textContent = '100%';
         $('#ytResult').classList.add('show');
