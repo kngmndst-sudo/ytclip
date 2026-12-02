@@ -1,4 +1,4 @@
-import os, uuid, threading, subprocess, shutil
+import os, uuid, threading, subprocess, shutil, json
 from flask import Flask, request, jsonify, send_file, send_from_directory
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -231,6 +231,44 @@ def _run_download(job_id, url, mode, quality, start="", end=""):
         job["status"] = "error"
         job["error"] = str(ex)
 
+@app.route("/api/yt/info", methods=["GET", "POST"])
+def yt_info():
+    data = request.get_json(silent=True) or {}
+    url = (data.get("url") or "").strip()
+    if not url:
+        return jsonify({"error": "No URL"}), 400
+    title = ""
+    duration = 0
+    uploader = ""
+    view_count = 0
+    try:
+        import urllib.request, urllib.parse
+        oembed_url = "https://www.youtube.com/oembed?url=" + urllib.parse.quote(url, safe="") + "&format=json"
+        with urllib.request.urlopen(oembed_url, timeout=10) as resp:
+            info = json.loads(resp.read())
+            title = info.get("title", "")
+            uploader = info.get("author_name", "")
+    except Exception:
+        title = ""
+    if title:
+        try:
+            tproc = subprocess.run(["yt-dlp", "--no-warnings", "--extractor-args", "youtube:player_client=android,web", "--skip-download", "--print", "%(duration)s|%(view_count)s|%(uploader)s", url],
+                                   capture_output=True, text=True, timeout=60)
+            if tproc.returncode == 0 and tproc.stdout.strip():
+                parts = tproc.stdout.strip().splitlines()[0].split("|")
+                try:
+                    duration = int(float(parts[0]))
+                except Exception:
+                    pass
+                try:
+                    view_count = int(float(parts[1]))
+                except Exception:
+                    pass
+                uploader = parts[2] if len(parts) > 2 else uploader
+        except Exception:
+            pass
+    return jsonify({"url": url, "title": title, "duration": duration, "uploader": uploader, "view_count": view_count})
+
 @app.route("/api/yt/download", methods=["POST"])
 def yt_download():
     data = request.get_json() or {}
@@ -346,7 +384,7 @@ def yt_transcript():
     # Title via YouTube oEmbed (no auth needed, avoids bot checks)
     title = ""
     try:
-        import urllib.parse
+        import urllib.request, urllib.parse
         oembed_url = "https://www.youtube.com/oembed?url=" + urllib.parse.quote(url, safe="") + "&format=json"
         with urllib.request.urlopen(oembed_url, timeout=10) as resp:
             info = json.loads(resp.read())
